@@ -12,7 +12,7 @@ export default {
         'hero-sub': 'hsl(var(--hero-sub))',
       },
       fontFamily: {
-        display: ['Unbounded', 'Inter', 'sans-serif'],
+        display: ['Manrope Variable', 'Inter', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
         sans: ['Inter', 'sans-serif'],
       },

@@ -1,23 +1,18 @@
-import { useState, useEffect, useRef } from 'react';
-import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
+import { lazy, Suspense, useState, useEffect, useRef } from 'react';
+import { useReducedMotion, useSpring, motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, Menu, Phone, Plus, X } from 'lucide-react';
 
 import { PROJECTS, DEMOS, FAQ, SHOTS, IMGS } from './data';
 import { scrollState } from './scrollState';
+
+const HeroCanvas = lazy(() => import('./HeroCanvas'));
 
 const openContact = (e) => { if (e) e.preventDefault(); window.dispatchEvent(new CustomEvent('openContact')); };
 const openPrivacy = (e) => { if (e) e.preventDefault(); window.dispatchEvent(new CustomEvent('openPrivacy')); };
 
 const NAV = [['Проекты', '#cases'], ['Услуги', '#services'], ['Опыт', '#experience'], ['Продукты', '#chawo']];
 
-const STACK = ['React', 'TypeScript', 'Tailwind', 'Flutter', 'Dart', 'Android', 'Supabase', 'Postgres', 'PWA', 'GitHub Actions', 'Лендинги', 'CRM', 'Дашборды'];
-
-const AUDIENCE = [
-  { label: 'Малый бизнес', title: 'Сайт, который принимает заявки', text: 'Отвечает на частые вопросы, показывает товар, собирает заявки. Вы в это время работаете.' },
-  { label: 'Производство', title: 'Цех знаю не по картинкам', text: 'Восемь лет с ЧПУ. Учёт, отчёты, автоматизация: термины объяснять не нужно, сразу к делу.', dark: true },
-  { label: 'Частные специалисты', title: 'Косметологи, юристы, тренеры', text: 'Визитка на одну-две страницы: кто вы, чем занимаетесь, как записаться. Без лишнего.' },
-  { label: 'Стартапы и продукты', title: 'Беру техническую часть', text: 'MVP, веб-приложение или Android. Сначала выясняю, что нужно в первую очередь, потом делаю.' },
-];
+const STACK = ['React', 'TypeScript', 'Tailwind', 'Flutter', 'Dart', 'Android', 'Supabase', 'Postgres', 'PWA', 'GitHub Actions'];
 
 const SERVICES = [
   { n: '01', t: 'Лендинги', p: 'от 25 000 ₽', d: '2–3 дня. Одна страница, одна задача' },
@@ -38,7 +33,7 @@ const Label = ({ children, className = '' }) => (
 );
 
 const H2 = ({ children, className = '' }) => (
-  <h2 className={`font-display font-extrabold uppercase leading-[0.95] tracking-tight text-[clamp(30px,6vw,92px)] ${className}`}>{children}</h2>
+  <h2 className={`font-display font-semibold leading-[1.06] tracking-[-.045em] text-[clamp(30px,6vw,92px)] ${className}`}>{children}</h2>
 );
 
 // ─── шапка: белый текст с difference читается и на тёмном hero, и на светлых блоках
@@ -63,7 +58,7 @@ function MobileMenu({ close }) {
   return (
     <div role="dialog" aria-modal="true" aria-label="Меню" className="fixed inset-0 z-[70] flex flex-col justify-center gap-1 bg-ink px-8 text-white md:hidden">
       {NAV.map(([n, h]) => (
-        <a key={n} href={h} onClick={close} className="border-b border-white/10 py-3 font-display text-4xl font-extrabold uppercase">{n}</a>
+        <a key={n} href={h} onClick={close} className="border-b border-white/10 py-3 font-display text-3xl font-semibold">{n}</a>
       ))}
       <button type="button" onClick={() => { close(); openContact(); }} className="mt-8 bg-white py-4 text-sm font-bold uppercase tracking-wider text-ink">
         Обсудить проект
@@ -72,7 +67,7 @@ function MobileMenu({ close }) {
   );
 }
 
-function Drawing() {
+function Drawing({ moving }) {
   return (
     <svg viewBox="0 0 540 540" aria-hidden="true" className="w-full">
       <defs>
@@ -92,6 +87,7 @@ function Drawing() {
       <g transform="translate(270 270) rotate(34)">
         {Array.from({ length: 65 }, (_, i) => (
           <g key={i} transform={`translate(0 ${118-i*3.7}) scale(1 .56) rotate(${i*1.65})`} stroke="url(#edge)" strokeWidth="1.6" fill="#121211">
+            {moving && <animateTransform attributeName="transform" type="rotate" additive="sum" from="0" to="360" dur="34s" repeatCount="indefinite" />}
             <path fillRule="evenodd" d="M-112 -164H112Q164 -164 164 -112V112Q164 164 112 164H-112Q-164 164 -164 112V-112Q-164 -164 -112 -164Z M-82 0a82 82 0 1 0 164 0a82 82 0 1 0 -164 0"/>
           </g>
         ))}
@@ -106,24 +102,42 @@ function Drawing() {
 }
 
 function Hero() {
+  const reduced = useReducedMotion();
+  const [paused, setPaused] = useState(false);
+  const moving = !reduced && !paused;
+  const tilt = useSpring(0, { stiffness: 60, damping: 16 });
+  const lift = useSpring(0, { stiffness: 60, damping: 16 });
+  function follow(e) {
+    if (!moving) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    tilt.set(((e.clientX - rect.left) / rect.width - .5) * 28);
+    lift.set(((e.clientY - rect.top) / rect.height - .5) * 42);
+  }
   return (
-    <section className="grid min-h-[100svh] items-center gap-6 overflow-hidden bg-ink px-5 pb-8 pt-28 text-paper md:grid-cols-[55%_45%] md:gap-0 md:px-[5vw] md:pb-16">
+    <section onPointerMove={follow} onPointerLeave={() => { tilt.set(0); lift.set(0); }} className="relative grid min-h-[100svh] items-center gap-6 overflow-hidden bg-ink px-5 pb-8 pt-28 text-paper md:grid-cols-[55%_45%] md:gap-0 md:px-[5vw] md:pb-16">
+      {moving && <Suspense fallback={null}><div className="pointer-events-none absolute inset-0 opacity-60"><HeroCanvas /></div></Suspense>}
       <div className="relative z-10">
         <p className="mb-7 font-mono text-xs uppercase tracking-[.13em] text-amber-300 md:text-sm">Инженер цифровых продуктов</p>
-        <h1 className="font-display text-[10.5vw] font-bold uppercase leading-[1.05] tracking-[-.02em] md:text-[5.65vw]">Алексей<br/>Евтушенко</h1>
+        <h1 className="font-display text-[14vw] font-semibold leading-[1.03] tracking-[-.055em] md:text-[8.1vw]">Алексей<br/>Евтушенко</h1>
         <p className="mt-7 max-w-[24em] text-lg leading-snug text-paper/75 md:text-[clamp(18px,1.7vw,32px)]">Проектирую и создаю сайты, приложения и системы автоматизации.</p>
         <div className="mt-9 flex flex-wrap items-center gap-6 text-sm font-semibold">
           <button onClick={openContact} className="flex items-center gap-3 bg-amber-300 px-4 py-4 text-ink transition hover:bg-amber-200">Обсудить проект <ArrowUpRight size={17}/></button>
           <a href="#cases" className="flex items-center gap-2 hover:text-amber-300">Проекты <ArrowRight className="rotate-90" size={16}/></a>
         </div>
       </div>
-      <Drawing />
+      <motion.div className="relative" style={moving ? { rotate: tilt, y: lift } : { rotate: 0, y: 0 }}>
+        <Drawing moving={moving} />
+      </motion.div>
+      {!reduced && <button className="absolute bottom-1 left-5 py-2 font-mono text-xs text-paper/70 hover:text-amber-300 md:bottom-5 md:left-[5vw]" onClick={() => setPaused(!paused)}>
+        {paused ? '▶ Включить движение' : 'Ⅱ Остановить движение'}
+      </button>}
     </section>
   );
 }
 
 function ChaWoFrame({ navigate }) {
   const p = PROJECTS.find((x) => x.id === 'chawo');
+  const reduced = useReducedMotion();
   const ref = useRef(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
   const y1 = useTransform(scrollYProgress, [0, 1], [90, -90]);
@@ -135,16 +149,16 @@ function ChaWoFrame({ navigate }) {
     { src: '/projects/chawo-profile.jpg', alt: 'ChaWo: профиль', left: '60%', top: '16%', y: y3, rotate: 6 },
   ];
   return (
-    <section ref={ref} id="chawo" className="relative overflow-hidden bg-chawo text-white">
-      <div className="mx-auto grid min-h-screen max-w-[1500px] items-center gap-12 px-5 py-24 md:px-8 lg:grid-cols-[1fr_1.05fr]">
+    <section ref={ref} id="chawo" className="relative overflow-hidden bg-ink text-paper">
+      <div className="mx-auto grid min-h-screen max-w-[1500px] items-center gap-12 px-5 py-24 md:px-[5vw] lg:grid-cols-[1fr_1.05fr]">
         <div>
-          <h2 className="font-display font-extrabold leading-[0.85] tracking-tight text-[clamp(60px,11.5vw,210px)]">ChaWo</h2>
-          <p className="mt-4 text-[15px] font-medium text-white/85">Флагманский проект</p>
-          <p className="mt-6 max-w-md font-display text-[clamp(18px,2vw,26px)] font-bold uppercase leading-tight">{p.subtitle}</p>
-          <p className="mt-5 max-w-md text-[16px] leading-relaxed text-ink">{p.desc}</p>
+          <h2 className="font-display font-semibold leading-[1.05] tracking-tight text-[clamp(60px,11.5vw,210px)]">ChaWo</h2>
+          <p className="mt-4 text-[15px] font-medium text-amber-300">Мобильное приложение · Android</p>
+          <p className="mt-6 max-w-md font-display text-[clamp(18px,2vw,26px)] font-semibold leading-tight">{p.subtitle}</p>
+          <p className="mt-5 max-w-md text-[16px] leading-relaxed text-paper">{p.desc}</p>
 
-          <dl className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-ink/25 pt-6 text-ink">
-            {[['Flutter', 'Supabase'], ['Петербург', 'пилот'], ['Всё моё', 'клиент, сервер, CI']].map(([a, b]) => (
+          <dl className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-white/25 pt-6 text-paper">
+            {[['Flutter', 'Supabase'], ['Петербург', 'пилот'], ['Моя роль', 'клиент, сервер, CI']].map(([a, b]) => (
               <div key={a}>
                 <dt className="font-display text-[15px] font-extrabold uppercase leading-tight">{a}</dt>
                 <dd className="mt-1 text-[12px] leading-snug opacity-75">{b}</dd>
@@ -152,8 +166,8 @@ function ChaWoFrame({ navigate }) {
             ))}
           </dl>
 
-          <button type="button" onClick={() => navigate('chawo')} className="group mt-10 inline-flex items-center gap-3 bg-ink px-8 py-5 text-[12px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-white hover:text-ink">
-            Открыть сайт <ArrowUpRight size={16} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          <button type="button" onClick={() => navigate('chawo')} className="group mt-10 inline-flex items-center gap-3 bg-amber-300 px-8 py-5 text-[12px] font-bold uppercase tracking-[0.12em] text-ink transition-colors hover:bg-white hover:text-ink">
+            Подробнее <ArrowUpRight size={16} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </button>
         </div>
 
@@ -166,7 +180,7 @@ function ChaWoFrame({ navigate }) {
               width="468"
               height="1013"
               loading="lazy"
-              style={{ y: ph.y, left: ph.left, top: ph.top, rotate: ph.rotate }}
+              style={{ y: reduced ? 0 : ph.y, left: ph.left, top: ph.top, rotate: ph.rotate }}
               className="absolute w-[38%] rounded-[26px] shadow-[0_30px_70px_-20px_rgb(var(--ink)/0.55)] ring-1 ring-white/30"
             />
           ))}
@@ -178,32 +192,20 @@ function ChaWoFrame({ navigate }) {
 
 function Intro({ navigate }) {
   return (
-    <section id="experience" className="grid gap-8 px-5 py-24 md:grid-cols-[1fr_2fr] md:px-[5vw] md:py-36">
+    <section id="experience" className="grid gap-8 px-5 py-24 md:grid-cols-[1fr_2fr] md:px-[5vw] md:py-28">
       <h2 className="font-mono text-sm uppercase tracking-widest">Инженерный опыт</h2>
       <div>
         <p className="font-display text-[clamp(22px,2.7vw,48px)] font-bold leading-tight">Восемь лет я работал со станками с ЧПУ. Там ошибка в программе может стоить целой заготовки.</p>
         <p className="mt-7 max-w-2xl text-lg text-ink/75">Привычку проверять всё до запуска я перенёс в разработку. Сегодня пишу приложения на Flutter, создаю веб-сервисы на React и исследую, как меняется поведение моделей машинного обучения.</p>
+        <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 border-t border-ink/20 pt-5 font-mono text-sm">
+          {STACK.map(item => <li key={item}>{item}</li>)}
+        </ul>
         <div className="mt-8 flex flex-wrap gap-7">
           <button onClick={() => navigate('cnc')} className="border-b border-ink">Демо для производства ↗</button>
           <a className="border-b border-ink" href="#certificates">Сертификаты ↓</a>
         </div>
       </div>
     </section>
-  );
-}
-
-function Ticker() {
-  const row = [...STACK, ...STACK];
-  return (
-    <div className="overflow-hidden border-y border-ink bg-paper py-4" aria-hidden="true">
-      <div className="flex w-max gap-10" style={{ animation: 'marquee 40s linear infinite' }}>
-        {row.map((w, i) => (
-          <span key={i} className="flex items-center gap-10 font-display text-[clamp(18px,2.4vw,32px)] font-extrabold uppercase">
-            {w} <span className="text-gold">◆</span>
-          </span>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -241,32 +243,12 @@ function Projects({ navigate }) {
   );
 }
 
-function Audience() {
-  return (
-    <section className="px-5 pb-24 md:px-8 md:pb-36">
-      <div className="mx-auto max-w-[1500px]">
-        <H2>С кем работаю</H2>
-        <p className="mt-5 max-w-md text-[15px] text-ink/65">Задачи у всех разные. Берусь, когда понимаю, что в итоге должно получиться.</p>
-        <div className="mt-12 grid border border-ink/20 sm:grid-cols-2 lg:grid-cols-4">
-          {AUDIENCE.map((a, i) => (
-            <div key={i} className={`p-7 ${a.dark ? 'bg-ink text-white' : ''} ${i ? 'border-t border-ink/20 sm:border-t-0 sm:border-l' : ''}`}>
-              <Label className={a.dark ? 'text-gold' : 'text-ink/55'}>{a.label}</Label>
-              <h3 className="mt-6 font-display text-[19px] font-bold uppercase leading-snug">{a.title}</h3>
-              <p className={`mt-4 text-[14px] leading-relaxed ${a.dark ? 'text-white/70' : 'text-ink/65'}`}>{a.text}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function Certificates() {
   return (
-    <section id="certificates" className="scroll-mt-24 px-5 pb-24 md:px-8 md:pb-36">
+    <section id="certificates" className="scroll-mt-24 px-5 pb-24 md:px-[5vw] md:pb-28">
       <div className="mx-auto max-w-[1500px]">
         <H2>Сертификаты</H2>
-        <div className="mt-12 grid items-center gap-8 border border-ink/20 p-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-12 md:p-8">
+        <div className="mt-12 grid items-center gap-8 border-y border-ink/20 py-8 md:grid-cols-[2fr_3fr] md:gap-16">
           <a href="/certs/it-volunteer.pdf" target="_blank" rel="noopener" className="block bg-ink">
             <img
               src="/certs/it-volunteer.jpg"
@@ -297,21 +279,21 @@ function Certificates() {
 
 function Services() {
   return (
-    <section id="services" className="scroll-mt-24 px-5 pb-24 md:px-8 md:pb-36">
+    <section id="services" className="scroll-mt-24 px-5 pb-24 md:px-[5vw] md:pb-28">
       <div className="mx-auto max-w-[1500px]">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <H2>Что делаю</H2>
+            <H2>Услуги</H2>
           </div>
           <p className="max-w-xs text-[14px] text-ink/65">От первого разговора до выкладки в сеть. После запуска тоже на связи.</p>
         </div>
         <div className="mt-14 border-b border-ink/20">
           {SERVICES.map((s) => (
-            <div key={s.n} className="group grid items-baseline gap-2 border-t border-ink/20 px-0 py-7 transition-colors hover:bg-ink hover:text-paper md:grid-cols-[90px_minmax(0,1.5fr)_minmax(0,1fr)_170px] md:gap-8 md:px-5">
+            <div key={s.n} className="group grid items-baseline gap-2 border-t border-ink/20 px-0 py-7 transition-colors hover:bg-ink hover:text-paper lg:grid-cols-[60px_minmax(0,1.5fr)_minmax(0,1fr)_160px] lg:gap-6 lg:px-5">
               <Label className="opacity-60">{s.n}</Label>
-              <h3 className="font-display text-[clamp(20px,2.5vw,38px)] font-bold uppercase leading-tight">{s.t}</h3>
+              <h3 className="font-display text-[clamp(20px,2.5vw,38px)] font-semibold leading-tight">{s.t}</h3>
               <p className="text-[15px] opacity-65">{s.d}</p>
-              <span className="whitespace-nowrap font-display text-[17px] font-bold md:text-right">{s.p}</span>
+              <span className="whitespace-nowrap font-display text-[17px] font-bold lg:text-right">{s.p}</span>
             </div>
           ))}
         </div>
@@ -322,17 +304,14 @@ function Services() {
 
 function Demos({ navigate }) {
   return (
-    <section id="demos" className="px-5 pb-24 md:px-8 md:pb-36">
+    <section id="demos" className="px-5 pb-24 md:px-[5vw] md:pb-28">
       <div className="mx-auto max-w-[1500px]">
-        <H2>Примеры интерфейсов</H2>
-        <p className="mt-5 text-[15px] text-ink/65">Клик открывает демо, по нему можно походить.</p>
-        <div className="mt-12 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {DEMOS.map((d) => (
-            <button key={d.id} type="button" onClick={() => navigate(d.id)} className="group relative aspect-[4/5] overflow-hidden bg-ink text-left text-white">
-              <img src={d.img} alt="" loading="lazy" className="absolute inset-0 size-full object-cover brightness-[.7]" />
-              <div className="absolute inset-0 bg-gradient-to-t from-ink/85 to-transparent" />
-              <span className="absolute left-4 top-4 text-[13px] font-medium">{d.tag}</span>
-              <span className="absolute inset-x-4 bottom-4 font-display text-[clamp(15px,1.6vw,22px)] font-bold uppercase leading-tight">{d.title}</span>
+        <H2>Интерактивные демо</H2>
+        <div className="mt-12 grid gap-px border border-ink/20 bg-ink/20 md:grid-cols-2">
+          {DEMOS.map(d => (
+            <button key={d.id} type="button" onClick={() => navigate(d.id)} className="group bg-paper p-6 text-left transition-colors hover:bg-ink hover:text-paper md:p-10">
+              <span className="flex items-center justify-between font-mono text-xs">{d.tag}<ArrowUpRight className="group-hover:text-amber-300"/></span>
+              <span className="mt-10 block font-display text-2xl font-semibold tracking-tight lg:text-3xl">{d.title}</span>
             </button>
           ))}
         </div>
@@ -343,20 +322,20 @@ function Demos({ navigate }) {
 
 function Process() {
   return (
-    <section id="process" className="border-t border-ink bg-white px-5 py-24 md:px-8 md:py-36">
+    <section id="process" className="border-t border-ink bg-ink text-paper px-5 py-24 md:px-[5vw] md:py-28">
       <div className="mx-auto max-w-[1500px]">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <H2>Как я работаю</H2>
           </div>
-          <p className="max-w-xs text-[14px] text-ink/65">Раз в неделю показываю, что получилось. Список задач у вас перед глазами.</p>
+          <p className="max-w-xs text-[14px] text-paper/70">Раз в неделю показываю, что получилось. Список задач у вас перед глазами.</p>
         </div>
         <div className="mt-16 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
           {PROCESS.map((s) => (
             <div key={s.n}>
-              <div className="font-display text-[clamp(80px,10vw,150px)] font-extrabold leading-none text-transparent [-webkit-text-stroke:1.5px_rgb(var(--ink))]">{s.n}</div>
-              <h3 className="mt-5 font-display text-xl font-bold uppercase">{s.t}</h3>
-              <p className="mt-3 max-w-[16rem] text-[14px] leading-relaxed text-ink/65">{s.d}</p>
+              <div className="border-t border-paper/30 pt-6 font-mono text-xl text-amber-300">{s.n}</div>
+              <h3 className="mt-5 font-display text-xl font-semibold">{s.t}</h3>
+              <p className="mt-3 max-w-[16rem] text-[14px] leading-relaxed text-paper/70">{s.d}</p>
             </div>
           ))}
         </div>
@@ -368,7 +347,7 @@ function Process() {
 function Faq() {
   const [open, setOpen] = useState(null);
   return (
-    <section id="faq" className="px-5 py-24 md:px-8 md:py-36">
+    <section id="faq" className="px-5 py-24 md:px-[5vw] md:py-28">
       <div className="mx-auto grid max-w-[1500px] gap-12 lg:grid-cols-[1fr_1.4fr]">
         <div>
           <H2>Частые вопросы</H2>
@@ -377,7 +356,7 @@ function Faq() {
           {FAQ.map((f, i) => (
             <div key={i} className="border-t border-ink/20">
               <button type="button" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className="flex w-full items-center justify-between gap-6 py-6 text-left">
-                <span className="font-display text-[clamp(16px,1.6vw,22px)] font-bold uppercase leading-snug">{f.q}</span>
+                <span className="font-display text-[clamp(16px,1.6vw,22px)] font-semibold leading-snug">{f.q}</span>
                 <Plus size={22} className={`shrink-0 transition-transform duration-300 ${open === i ? 'rotate-45' : ''}`} />
               </button>
               <AnimatePresence initial={false}>
@@ -397,14 +376,14 @@ function Faq() {
 
 function Contact() {
   return (
-    <section id="contact" className="bg-ink px-5 py-28 text-white md:px-8 md:py-40">
+    <section id="contact" className="bg-ink px-5 py-28 text-white md:px-[5vw] md:py-40">
       <div className="mx-auto max-w-[1500px]">
-        <h2 className="font-display font-extrabold uppercase leading-[0.95] tracking-tight text-[clamp(32px,7.2vw,120px)]">
-          Разберу вашу задачу<br />за 30 минут.<br /><span className="text-gold">Бесплатно.</span>
+        <h2 className="font-display font-semibold leading-[1.06] tracking-[-.045em] text-[clamp(32px,7.2vw,120px)]">
+          Обсудим <span className="text-amber-300">проект?</span>
         </h2>
-        <p className="mt-8 max-w-md text-[16px] leading-relaxed text-white/70">Задам вопросы, предложу решение и назову цену. Без шаблонных КП и трёх дней ожидания.</p>
+        <p className="mt-8 max-w-lg text-lg leading-relaxed text-white/75">Расскажите о задаче или предложите сотрудничество. На первый разговор отведём 30 минут. Консультация бесплатная.</p>
         <div className="mt-10 flex flex-wrap gap-3">
-          <button type="button" onClick={openContact} className="group inline-flex items-center gap-3 bg-white px-9 py-5 text-[12px] font-bold uppercase tracking-[0.12em] text-ink transition-colors hover:bg-gold hover:text-white">
+          <button type="button" onClick={openContact} className="group inline-flex items-center gap-3 bg-amber-300 px-9 py-5 text-[12px] font-bold uppercase tracking-[0.12em] text-ink transition-colors hover:bg-amber-200">
             Написать <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
           </button>
           <a href="tel:+79119254652" className="inline-flex items-center gap-3 border border-white/30 px-9 py-5 text-[12px] font-bold uppercase tracking-[0.12em] transition-colors hover:bg-white/10">
@@ -446,8 +425,6 @@ export default function HomeView({ navigate }) {
         <Projects navigate={navigate} />
         <ChaWoFrame navigate={navigate} />
         <Intro navigate={navigate} />
-        <Ticker />
-        <Audience />
         <Certificates />
         <Services />
         <Demos navigate={navigate} />

@@ -19,9 +19,7 @@ import '@fontsource/nunito/700.css';
 import '@fontsource/nunito/800.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
-import '@fontsource/unbounded/500.css';
-import '@fontsource/unbounded/700.css';
-import '@fontsource/unbounded/800.css';
+import '@fontsource-variable/manrope';
 import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(

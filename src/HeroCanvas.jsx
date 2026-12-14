@@ -14,10 +14,14 @@ export default function HeroCanvas() {
     if (!el) return;
 
     // ── Renderer ────────────────────────────────────────────────────────────
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true,
-    });
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true, alpha: true,
+      });
+    } catch {
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile() ? 1 : 1.5));
     renderer.setSize(el.clientWidth, el.clientHeight);
     renderer.setClearColor(0x000000, 0);
@@ -291,16 +295,21 @@ export default function HeroCanvas() {
     };
 
     // «Уменьшить движение»: один статичный кадр вместо бесконечной анимации
+    const observer = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(rafId);
+      if (entry.isIntersecting) animate();
+    });
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       uOpacity.value = 1;
       uTime.value = 4;
       renderer.render(scene, camera);
     } else {
-      animate();
+      observer.observe(el);
     }
 
     // ── Cleanup ─────────────────────────────────────────────────────────────
     return () => {
+      observer.disconnect();
       cancelAnimationFrame(rafId);
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('touchmove', onTouchMove);
