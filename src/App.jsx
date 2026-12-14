@@ -252,25 +252,16 @@ function ContactModal() {
 
 // ─── History-aware navigation ─────────────────────────────────────────────
 const DEMO_IDS = new Set(['mycaviar','lawyer','cats','cnc']);
-const HAS_URL  = new Set(['olga','capoeira','kott','chawo']);
-
 function viewFromHash(hash) {
-  if (hash === '#/project/chawo') return 'home';
-  if (hash.startsWith('#/project/')) return hash.slice(10);
-  if (hash.startsWith('#/demo/'))    return hash.slice(7);
+  const id = hash.split('/')[2];
+  if (hash === '#/project/' + id && PROJECTS.some(p => p.id === id)) return id;
+  if (hash === '#/demo/' + id && DEMO_IDS.has(id)) return id;
   return 'home';
 }
 
 // ─── BackBtn ──────────────────────────────────────────────────────────────
 function BackBtn({ navigate, dark=true, returnTo='demos' }) {
-  const handleBack = () => {
-    if (returnTo) scrollState.id = returnTo;
-    if (window.history.length > 1) {
-      window.history.back();
-    } else {
-      navigate('home');
-    }
-  };
+  const handleBack = () => navigate('home', returnTo);
   return (
     <motion.button initial={{opacity:0,x:-14}} animate={{opacity:1,x:0}} transition={{delay:0.2}}
       onClick={handleBack}
@@ -379,91 +370,95 @@ function ShopView({navigate}){
 }
 
 // ═══════════════════ PROJECT DETAIL ═══════════════════
-function ProjectDetailView({navigate,project:p}){
-  const isDD=p.id==='deepdrift';
-  return(<div style={{background:p.bg,color:'#fff',minHeight:'100vh',fontFamily:'Inter,sans-serif',position:'relative',overflow:'hidden'}}>
-    <Orb top="10%" left="60%" size={500} color={p.accent+'15'} blur={120}/>
-    <BackBtn navigate={navigate} returnTo="cases"/>
-    <div style={{position:'relative',height:360,overflow:'hidden'}}>
-      <img src={IMGS[p.id]||SHOTS[p.id]||IMGS.olga} alt={p.title} style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'right center',filter:'brightness(0.28) saturate(0.5)'}}/>
-      <div style={{position:'absolute',inset:0,background:`linear-gradient(to bottom,transparent 20%,${p.bg} 100%)`}}/>
-      <motion.div initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{duration:0.55}} style={{position:'absolute',bottom:36,left:40,right:40,maxWidth:840}}>
-        <div style={{fontSize:11,fontWeight:700,letterSpacing:'0.14em',textTransform:'uppercase',color:p.accent,marginBottom:10}}>{p.tag}</div>
-        <h1 style={{fontFamily:"'Cormorant Garamond',serif",fontWeight:400,fontSize:'clamp(32px,6vw,66px)',letterSpacing:'-0.02em',marginBottom:8,lineHeight:1.0}}>{p.title}</h1>
-        <div style={{fontSize:17,color:'rgba(255,255,255,0.48)',marginBottom:18}}>{p.subtitle}</div>
-        <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
-          {p.url&&<a href={p.url} target="_blank" rel="noopener" onClick={e=>e.stopPropagation()} style={{display:'inline-flex',alignItems:'center',gap:7,padding:'9px 18px',borderRadius:9,border:`1px solid ${p.accent}45`,background:p.accent+'12',color:p.accent,fontSize:13,fontWeight:600,textDecoration:'none'}}><ExternalLink size={13}/> Открыть сайт</a>}
-          {p.zenodoUrl&&<a href={p.zenodoUrl} target="_blank" rel="noopener" onClick={e=>e.stopPropagation()} style={{display:'inline-flex',alignItems:'center',gap:7,padding:'9px 18px',borderRadius:9,border:`1px solid ${p.accent}45`,background:p.accent+'12',color:p.accent,fontSize:13,fontWeight:600,textDecoration:'none'}}><ExternalLink size={13}/> Статья на Zenodo</a>}
-        </div>
-      </motion.div>
-    </div>
-    {p.gallery&&<div style={{maxWidth:860,margin:'0 auto',padding:'36px 40px 0',position:'relative',zIndex:1,display:'flex',gap:14,justifyContent:'center',flexWrap:'wrap'}}>
-      {p.gallery.map((g,i)=><img key={g} src={g} alt={`${p.title}, экран ${i+1}`} width="468" height="1013" loading="lazy" style={{width:'min(100%,250px)',height:'auto',borderRadius:22,border:'1px solid rgba(255,255,255,0.1)',boxShadow:'0 20px 50px rgba(0,0,0,0.5)'}}/>)}
-    </div>}
-    <div style={{maxWidth:860,margin:'0 auto',padding:'48px 40px',display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',gap:40,position:'relative',zIndex:1}}>
-      <div>
-        <div style={{fontSize:11,fontWeight:700,letterSpacing:'0.12em',textTransform:'uppercase',color:p.accent,marginBottom:14}}>О проекте</div>
-        <p style={{fontSize:14.5,color:'rgba(255,255,255,0.7)',lineHeight:1.85}}>{p.description}</p>
-        <div style={{marginTop:20,padding:'14px 16px',borderRadius:10,border:`1px solid ${p.accent}16`,background:p.accent+'08'}}>
-          <div style={{fontSize:10,fontWeight:700,color:p.accent,textTransform:'uppercase',letterSpacing:'0.1em',marginBottom:5}}>Моя роль</div>
-          <div style={{fontSize:13.5,fontWeight:500,color:'rgba(255,255,255,0.72)'}}>{p.role}</div>
+function ProjectDetailView({navigate, project: p}) {
+  const next = PROJECTS[(PROJECTS.indexOf(p) + 1) % PROJECTS.length];
+  const link = p.url || p.zenodoUrl;
+  return (
+    <main className="min-h-screen bg-paper font-sans text-ink">
+      <div className="bg-ink px-5 pb-16 text-paper md:px-[5vw] md:pb-24">
+        <nav className="flex items-center justify-between border-b border-paper/20 py-5 text-sm">
+          <button onClick={() => navigate('home', 'cases')} className="flex items-center gap-2 hover:text-amber-300"><ArrowLeft size={17}/> Портфолио</button>
+          <button onClick={openContact} className="hover:text-amber-300">Обсудить проект ↗</button>
+        </nav>
+        <div className="mt-14 grid items-center gap-10 lg:mt-24 lg:grid-cols-2">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-wider text-amber-300">{p.tag}</p>
+            <h1 className="my-5 font-display text-[clamp(34px,9vw,100px)] lg:text-[min(5.9vw,122px)] font-semibold leading-[1.05] tracking-[-.05em]">{p.title}</h1>
+            <p className="max-w-lg text-xl text-paper/80 md:text-2xl">{p.subtitle}</p>
+            {link && <a className="mt-9 inline-flex items-center gap-4 bg-amber-300 px-5 py-4 text-sm font-semibold text-ink hover:bg-amber-200" href={link} target="_blank" rel="noopener">{p.url ? 'Открыть сайт' : 'Статья на Zenodo'}<ArrowUpRight size={17}/></a>}
+          </div>
+          {p.gallery ? <div className="flex items-center justify-between">
+            {p.gallery.map((src,i) => <img className="w-[31%] rounded-[7%]" src={src} key={src} alt={['Лента','Чаты','Профиль'][i]}/>)}
+          </div> : SHOTS[p.id] ? <img src={SHOTS[p.id]} alt={p.title} className="w-full"/> :
+          <div className="border-y border-paper/25 py-8">
+            <p className="font-mono text-sm text-amber-300">Моя роль</p>
+            <p className="mt-5 max-w-lg font-display text-2xl">{p.role}</p>
+          </div>}
         </div>
       </div>
-      <div>
-        <div style={{fontSize:11,fontWeight:700,letterSpacing:'0.12em',textTransform:'uppercase',color:p.accent,marginBottom:14}}>{p.featuresLabel}</div>
-        <ul style={{listStyle:'none',padding:0,margin:0}}>
-          {p.features.map((f,i)=><li key={i} style={{display:'flex',gap:10,marginBottom:10,fontSize:13.5,color:'rgba(255,255,255,0.68)',lineHeight:1.68}}><CheckCircle size={14} color={p.accent} style={{flexShrink:0,marginTop:2}}/> {f}</li>)}
-        </ul>
+      <div className="grid gap-12 px-5 py-16 md:grid-cols-2 md:gap-[7vw] md:px-[5vw] md:py-24">
+        <div>
+          <h2 className="font-display text-3xl font-semibold">О проекте</h2>
+          <p className="mt-6 max-w-2xl text-lg leading-relaxed">{p.description}</p>
+          {SHOTS[p.id] && <p className="mt-6 text-ink/70">{p.role}</p>}
+          <dl className="mt-10 divide-y divide-ink/20 border-y border-ink/20">
+            {p.tech.map(([layer,tech]) => <div key={layer} className="grid gap-2 py-4 sm:grid-cols-[1fr_2fr]"><dt className="font-mono text-sm">{layer}</dt><dd>{tech}</dd></div>)}
+          </dl>
+        </div>
+        <div>
+          <h2 className="font-display text-3xl font-semibold">{p.featuresLabel}</h2>
+          <ul className="mt-6 space-y-4">{p.features.map(f => <li className="flex gap-4" key={f}><span aria-hidden="true">—</span>{f}</li>)}</ul>
+          {!!p.challenges?.length && <><h2 className="mb-5 mt-10 font-display text-2xl font-semibold">Задачи разработки</h2>
+            {p.challenges.map(c => <p className="mb-3 text-ink/80" key={c}>{c}</p>)}</>}
+        </div>
       </div>
-    </div>
-    <div style={{maxWidth:860,margin:'0 auto',padding:'0 40px 40px',position:'relative',zIndex:1}}>
-      <div style={{fontSize:11,fontWeight:700,letterSpacing:'0.12em',textTransform:'uppercase',color:p.accent,marginBottom:14}}>Технологический стек</div>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(190px,1fr))',gap:10}}>
-        {p.tech.map(([layer,tech])=><div key={layer} style={{borderRadius:10,padding:'13px 16px',border:`1px solid ${p.accent}14`,background:p.accent+'06'}}><div style={{fontSize:10,fontWeight:700,color:p.accent,textTransform:'uppercase',letterSpacing:'0.08em',marginBottom:6}}>{layer}</div><div style={{fontSize:12.5,color:'rgba(255,255,255,0.65)',lineHeight:1.5}}>{tech}</div></div>)}
-      </div>
-    </div>
-    {p.challenges&&p.challenges.length>0&&<div style={{maxWidth:860,margin:'0 auto',padding:'0 40px 60px',position:'relative',zIndex:1}}>
-      <div style={{fontSize:11,fontWeight:700,letterSpacing:'0.12em',textTransform:'uppercase',color:p.accent,marginBottom:14}}>{isDD?'Решённые инженерные задачи':'Дополнительно'}</div>
-      <div style={{display:'flex',flexDirection:'column',gap:10}}>
-        {p.challenges.map((c,i)=><div key={i} style={{display:'flex',gap:14,padding:'13px 16px',borderRadius:10,border:`1px solid ${p.accent}10`,background:p.accent+'06',alignItems:'flex-start'}}><div style={{width:24,height:24,borderRadius:'50%',border:`1px solid ${p.accent}30`,background:p.accent+'14',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,fontSize:11,fontWeight:800,color:p.accent}}>{i+1}</div><div style={{fontSize:13.5,color:'rgba(255,255,255,0.65)',lineHeight:1.7}}>{c}</div></div>)}
-      </div>
-    </div>}
-  </div>);
+      <button onClick={() => navigate(next.id)} className="flex w-full flex-wrap items-center justify-between gap-5 bg-ink px-5 py-12 text-paper hover:text-amber-300 md:px-[5vw]">
+        <span className="font-mono text-sm">Следующий проект</span>
+        <span className="flex items-center gap-4 font-display text-3xl font-semibold md:text-5xl">{next.title}<ArrowRight/></span>
+      </button>
+    </main>
+  );
 }
 
-// ═══════════════════════════════════════════════════════════
-// APP — History API navigation
-// ═══════════════════════════════════════════════════════════
 export default function App(){
   const [currentView,setCurrentView]=useState(()=>viewFromHash(window.location.hash));
   
-  useEffect(()=>{
-    const handlePop=()=>{
-      const v=viewFromHash(window.location.hash);
-      if(scrollState.id===null&&v==='home') scrollState.id='demos';
-      setCurrentView(v);
+  useEffect(() => {
+    const handlePop = () => {
+      const view = viewFromHash(location.hash);
+      if (view === 'home') scrollState.id = history.state?.section || location.hash.slice(1);
+      setCurrentView(view);
     };
-    window.addEventListener('popstate',handlePop);
-    return()=>window.removeEventListener('popstate',handlePop);
-  },[]);
+    window.addEventListener('popstate', handlePop);
+    return () => window.removeEventListener('popstate', handlePop);
+  }, []);
 
-  useEffect(()=>{ window.scrollTo(0,0); },[currentView]);
+  useEffect(() => {
+    const entry = [...PROJECTS, ...DEMOS].find(item => item.id === currentView);
+    if (!entry) return;
+    const original = document.title;
+    document.title = entry.title + ' — Алексей Евтушенко';
+    window.scrollTo({top: 0, behavior: 'instant'});
+    return () => { document.title = original; };
+  }, [currentView]);
 
-  const navigate=(v)=>{
-    if(HAS_URL.has(v)){
-      const proj=PROJECTS.find(p=>p.id===v);
-      if(proj?.url){ window.open(proj.url,'_blank'); return; }
-    }
-    if(v==='home'){
-      window.history.pushState(null,'',window.location.pathname+'#');
-      setCurrentView('home');
-    } else if(DEMO_IDS.has(v)){
-      window.history.pushState(null,'',`#/demo/${v}`);
-      setCurrentView(v);
+  const navigate = (id, section) => {
+    if (id === 'home') {
+      if (history.state?.fromPortfolio) return history.back();
+      scrollState.id = section;
+      history.replaceState(null, '', '#' + section);
     } else {
-      window.history.pushState(null,'',`#/project/${v}`);
-      setCurrentView(v);
+      const demo = DEMO_IDS.has(id);
+      const path = (demo ? '#/demo/' : '#/project/') + id;
+      if (currentView === 'home') {
+        const source = section || (demo ? 'demos' : id === 'chawo' ? 'chawo' : 'cases');
+        history.replaceState({section: source}, '', '#' + source);
+        history.pushState({fromPortfolio: true}, '', path);
+      } else {
+        history.replaceState(history.state, '', path);
+      }
     }
+    setCurrentView(id);
   };
 
   const realProject=PROJECTS.find(p=>p.id===currentView);

@@ -201,7 +201,7 @@ function Intro({ navigate }) {
           {STACK.map(item => <li key={item}>{item}</li>)}
         </ul>
         <div className="mt-8 flex flex-wrap gap-7">
-          <button onClick={() => navigate('cnc')} className="border-b border-ink">Демо для производства ↗</button>
+          <button onClick={() => navigate('cnc', 'experience')} className="border-b border-ink">Демо для производства ↗</button>
           <a className="border-b border-ink" href="#certificates">Сертификаты ↓</a>
         </div>
       </div>
@@ -211,7 +211,7 @@ function Intro({ navigate }) {
 
 function Projects({ navigate }) {
   const items = PROJECTS.filter(p => !p.flagship);
-  const open = p => p.url ? window.open(p.url, '_blank', 'noopener') : navigate(p.id);
+  const open = p => navigate(p.id);
   return (
     <section id="cases" className="px-5 py-24 md:px-[5vw]">
       <div className="mb-12 flex items-end justify-between">
@@ -408,11 +408,16 @@ export default function HomeView({ navigate }) {
   const [menu, setMenu] = useState(false);
 
   useEffect(() => {
-    if (scrollState.id) {
-      const id = scrollState.id;
-      scrollState.id = null;
-      setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
-    }
+    const id = scrollState.id || location.hash.slice(1);
+    scrollState.id = null;
+    if (id) document.getElementById(id)?.scrollIntoView({behavior: 'instant'});
+  }, []);
+
+  useEffect(() => {
+    if (!menu) return;
+    const escape = e => { if (e.key === 'Escape') setMenu(false); };
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
   }, []);
 
   return (
