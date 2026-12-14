@@ -1,14 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, Menu, Phone, Plus, X } from 'lucide-react';
-import HeroCanvas from './HeroCanvas';
+
 import { PROJECTS, DEMOS, FAQ, SHOTS, IMGS } from './data';
 import { scrollState } from './scrollState';
 
 const openContact = (e) => { if (e) e.preventDefault(); window.dispatchEvent(new CustomEvent('openContact')); };
 const openPrivacy = (e) => { if (e) e.preventDefault(); window.dispatchEvent(new CustomEvent('openPrivacy')); };
 
-const NAV = [['Проекты', '#cases'], ['Услуги', '#services'], ['Процесс', '#process'], ['FAQ', '#faq']];
+const NAV = [['Проекты', '#cases'], ['Услуги', '#services'], ['Опыт', '#experience'], ['Продукты', '#chawo']];
 
 const STACK = ['React', 'TypeScript', 'Tailwind', 'Flutter', 'Dart', 'Android', 'Supabase', 'Postgres', 'PWA', 'GitHub Actions', 'Лендинги', 'CRM', 'Дашборды'];
 
@@ -44,8 +44,8 @@ const H2 = ({ children, className = '' }) => (
 // ─── шапка: белый текст с difference читается и на тёмном hero, и на светлых блоках
 function Header({ onMenu, menuOpen }) {
   return (
-    <header className="fixed inset-x-0 top-0 z-[80] flex items-center justify-between bg-ink px-5 py-4 text-white md:px-8">
-      <a href="#" className="font-display text-sm font-extrabold tracking-wide">AE ◆</a>
+    <header className="fixed inset-x-0 top-0 z-[80] flex items-center justify-between border-b border-white/10 bg-ink px-5 py-5 text-white md:px-[5vw]">
+      <a href="#" className="font-display text-sm font-extrabold tracking-wide">AE <span className="text-amber-300">/</span></a>
       <nav aria-label="Основное меню" className="hidden gap-9 text-[11px] font-medium uppercase tracking-[0.14em] md:flex">
         {NAV.map(([n, h]) => <a key={n} href={h} className="transition-opacity hover:opacity-60">{n}</a>)}
       </nav>
@@ -72,38 +72,56 @@ function MobileMenu({ close }) {
   );
 }
 
+function Drawing() {
+  return (
+    <svg viewBox="0 0 540 540" aria-hidden="true" className="w-full">
+      <defs>
+        <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+          <path d="M30 0H0V30" fill="none" stroke="#ffffff22" />
+        </pattern>
+        <linearGradient id="edge" x2="1" y2="1">
+          <stop stopColor="#fff8d8"/><stop offset=".45" stopColor="#d99a31"/>
+          <stop offset=".72" stopColor="#ffe59b"/><stop offset="1" stopColor="#986422"/>
+        </linearGradient>
+      </defs>
+      <rect width="540" height="540" fill="url(#grid)" />
+      <g fill="none" stroke="#ffffff55" strokeDasharray="5 6">
+        <circle cx="270" cy="270" r="240"/>
+        <path d="M0 270H540M270 0V540"/>
+      </g>
+      <g transform="translate(270 270) rotate(34)">
+        {Array.from({ length: 65 }, (_, i) => (
+          <g key={i} transform={`translate(0 ${118-i*3.7}) scale(1 .56) rotate(${i*1.65})`} stroke="url(#edge)" strokeWidth="1.6" fill="#121211">
+            <path fillRule="evenodd" d="M-112 -164H112Q164 -164 164 -112V112Q164 164 112 164H-112Q-164 164 -164 112V-112Q-164 -164 -112 -164Z M-82 0a82 82 0 1 0 164 0a82 82 0 1 0 -164 0"/>
+          </g>
+        ))}
+      </g>
+      <path d="M345 145L450 40H520M170 395L65 500H20" stroke="#ffda86" fill="none"/>
+      <g fill="#ffda86" fontSize="13" className="font-mono">
+        <circle cx="345" cy="145" r="4"/><circle cx="170" cy="395" r="4"/>
+        <text x="452" y="32">Ø 164</text><text x="20" y="522">105.6°</text>
+      </g>
+    </svg>
+  );
+}
+
 function Hero() {
   return (
-    <section className="relative flex min-h-dvh flex-col justify-between overflow-hidden bg-ink text-white">
-      <div className="absolute inset-0 opacity-60"><HeroCanvas /></div>
-
-      <div className="relative z-10 flex flex-1 items-center justify-center px-4 pt-20">
-        <motion.h1
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          className="text-center font-display font-extrabold uppercase leading-[0.9] tracking-tight text-[clamp(34px,10.4vw,176px)]"
-        >
-          <span className="block">Алексей</span>
-          <span className="block">Евтушенко</span>
-          <span className="mt-6 block text-[clamp(14px,1.6vw,22px)] font-medium normal-case leading-snug tracking-normal text-white/80 md:mt-8">Если есть цель — ничего не сложно</span>
-        </motion.h1>
+    <section className="grid min-h-[100svh] items-center gap-6 overflow-hidden bg-ink px-5 pb-8 pt-28 text-paper md:grid-cols-[55%_45%] md:gap-0 md:px-[5vw] md:pb-16">
+      <div className="relative z-10">
+        <p className="mb-7 font-mono text-xs uppercase tracking-[.13em] text-amber-300 md:text-sm">Инженер цифровых продуктов</p>
+        <h1 className="font-display text-[10.5vw] font-bold uppercase leading-[1.05] tracking-[-.02em] md:text-[5.65vw]">Алексей<br/>Евтушенко</h1>
+        <p className="mt-7 max-w-[24em] text-lg leading-snug text-paper/75 md:text-[clamp(18px,1.7vw,32px)]">Проектирую и создаю сайты, приложения и системы автоматизации.</p>
+        <div className="mt-9 flex flex-wrap items-center gap-6 text-sm font-semibold">
+          <button onClick={openContact} className="flex items-center gap-3 bg-amber-300 px-4 py-4 text-ink transition hover:bg-amber-200">Обсудить проект <ArrowUpRight size={17}/></button>
+          <a href="#cases" className="flex items-center gap-2 hover:text-amber-300">Проекты <ArrowRight className="rotate-90" size={16}/></a>
+        </div>
       </div>
-
-      <div className="relative z-10 grid items-end gap-6 px-5 pb-7 md:grid-cols-[1fr_auto_1fr] md:px-8">
-        <p className="max-w-xs text-[14px] leading-relaxed text-white/75">
-          Сайты и приложения без переделок. Работаю один, разговариваете сразу с тем, кто пишет код.
-        </p>
-        <button type="button" onClick={openContact} className="group inline-flex items-center justify-center gap-2 whitespace-nowrap bg-white px-5 py-4 text-[12px] font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-gold hover:text-white sm:px-7 sm:tracking-[0.12em]">
-          Обсудить задачу бесплатно <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
-        </button>
-        <p className="hidden text-right text-[14px] text-white/75 md:block">Санкт-Петербург, 8 лет в производстве</p>
-      </div>
+      <Drawing />
     </section>
   );
 }
 
-// ─── ChaWo: отдельный полноэкранный кадр
 function ChaWoFrame({ navigate }) {
   const p = PROJECTS.find((x) => x.id === 'chawo');
   const ref = useRef(null);
@@ -158,23 +176,17 @@ function ChaWoFrame({ navigate }) {
   );
 }
 
-function Intro() {
-  const stats = [['8', 'лет за ЧПУ-станками'], ['7', 'проектов ниже: от визитки до мессенджера'], ['2', 'дня до лендинга под ключ']];
+function Intro({ navigate }) {
   return (
-    <section className="px-5 py-24 md:px-8 md:py-40">
-      <div className="mx-auto max-w-[1500px]">
-        <Label className="text-ink/60">Обо мне</Label>
-        <p className="mt-8 max-w-6xl font-display font-bold leading-[1.18] tracking-tight text-[clamp(24px,4vw,60px)]">
-          Восемь лет я работал с ЧПУ-станками: ошибка в программе там портит заготовку. Проверять дважды привык. Сайты и приложения делаю так же.
-        </p>
-        <dl className="mt-20 grid gap-8 border-t border-ink/20 pt-8 sm:grid-cols-3">
-          {stats.map(([v, l]) => (
-            <div key={v}>
-              <dt className="font-display text-[clamp(56px,8vw,120px)] font-extrabold leading-none">{v}</dt>
-              <dd className="mt-3 max-w-[16rem] text-[14px] text-ink/65">{l}</dd>
-            </div>
-          ))}
-        </dl>
+    <section id="experience" className="grid gap-8 px-5 py-24 md:grid-cols-[1fr_2fr] md:px-[5vw] md:py-36">
+      <h2 className="font-mono text-sm uppercase tracking-widest">Инженерный опыт</h2>
+      <div>
+        <p className="font-display text-[clamp(22px,2.7vw,48px)] font-bold leading-tight">Восемь лет я работал со станками с ЧПУ. Там ошибка в программе может стоить целой заготовки.</p>
+        <p className="mt-7 max-w-2xl text-lg text-ink/75">Привычку проверять всё до запуска я перенёс в разработку. Сегодня пишу приложения на Flutter, создаю веб-сервисы на React и исследую, как меняется поведение моделей машинного обучения.</p>
+        <div className="mt-8 flex flex-wrap gap-7">
+          <button onClick={() => navigate('cnc')} className="border-b border-ink">Демо для производства ↗</button>
+          <a className="border-b border-ink" href="#certificates">Сертификаты ↓</a>
+        </div>
       </div>
     </section>
   );
@@ -196,57 +208,34 @@ function Ticker() {
 }
 
 function Projects({ navigate }) {
-  const items = PROJECTS.filter((p) => !p.flagship);
-  const open = (p) => { if (p.url) window.open(p.url, '_blank', 'noopener'); else navigate(p.id); };
+  const items = PROJECTS.filter(p => !p.flagship);
+  const open = p => p.url ? window.open(p.url, '_blank', 'noopener') : navigate(p.id);
   return (
-    <section id="cases" className="px-5 py-24 md:px-8 md:py-36">
-      <div className="mx-auto max-w-[1500px]">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <H2>Проекты</H2>
-          </div>
-          <p className="max-w-xs text-[14px] text-ink/65">Клик по кадру открывает кейс или живой сайт.</p>
-        </div>
-
-        <div className="mt-14 grid gap-4 md:grid-cols-2">
-          {items.map((p, i) => {
-            const real = Boolean(SHOTS[p.id]);
-            return (
-              <motion.button
-                key={p.id}
-                type="button"
-                onClick={() => open(p)}
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-60px' }}
-                transition={{ duration: 0.6, delay: (i % 2) * 0.08 }}
-                className="group relative aspect-[4/3] overflow-hidden bg-ink text-left text-white"
-                aria-label={`${p.title}: ${p.subtitle}`}
-              >
-                <img
-                  src={SHOTS[p.id] || IMGS[p.id] || IMGS.olga}
-                  alt=""
-                  loading={i < 2 ? 'eager' : 'lazy'}
-                  fetchpriority={i < 2 ? 'high' : 'auto'}
-                  className={`absolute inset-0 size-full object-cover ${real ? 'object-top' : 'brightness-[.8] saturate-[.85]'}`}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/25 to-ink/10" />
-                <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-ink/70 to-transparent" />
-                <div className="absolute inset-x-5 top-5 flex items-start justify-between gap-3 text-[13px] font-medium">
-                  <span>{p.tag}</span>
-                  <span className="shrink-0">{p.metric.value}</span>
-                </div>
-                <div className="absolute inset-x-5 bottom-5">
-                  <h3 className="font-display text-[clamp(28px,3.6vw,56px)] font-extrabold uppercase leading-[0.95] tracking-tight">{p.title}</h3>
-                  <p className="mt-2 max-w-md text-[14px] text-white/80">{p.subtitle}</p>
-                  <span className="mt-4 inline-flex items-center gap-2 text-[14px] font-semibold">
-                    {p.url ? 'Открыть сайт' : 'Читать кейс'} <ArrowUpRight size={14} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                  </span>
-                </div>
-              </motion.button>
-            );
-          })}
-        </div>
+    <section id="cases" className="px-5 py-24 md:px-[5vw]">
+      <div className="mb-12 flex items-end justify-between">
+        <H2>Проекты</H2>
+        <a href="#chawo" className="hidden border-b border-ink font-mono sm:block">К продукту ChaWo ↓</a>
+      </div>
+      <div className="grid gap-x-6 gap-y-12 md:grid-cols-2">
+        {items.filter(p => SHOTS[p.id]).map(p => (
+          <button key={p.id} onClick={() => open(p)} className="group text-left">
+            <div className="aspect-[8/5] overflow-hidden bg-ink">
+              <img src={SHOTS[p.id]} alt="" loading="lazy" className="size-full object-cover object-top motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-105"/>
+            </div>
+            <h3 className="mt-5 flex items-center justify-between font-display text-xl font-bold lg:text-3xl">{p.title}<ArrowUpRight/></h3>
+            <p className="mt-2 text-ink/70">{p.subtitle}</p>
+          </button>
+        ))}
+      </div>
+      <div className="mt-16 divide-y divide-ink/25 border-y border-ink/25">
+        {items.filter(p => !SHOTS[p.id]).map(p => (
+          <button key={p.id} onClick={() => open(p)} className="grid w-full grid-cols-[1fr_auto] items-center gap-2 py-7 text-left hover:bg-black/5 md:grid-cols-[1fr_1fr_1fr_auto]">
+            <span className="font-display text-xl font-bold">{p.title}</span>
+            <span className="col-start-1 text-ink/70 md:col-auto">{p.subtitle}</span>
+            <span className="hidden font-mono text-xs md:block">{p.tag}</span>
+            <ArrowUpRight className="col-start-2 row-start-1 md:col-start-4"/>
+          </button>
+        ))}
       </div>
     </section>
   );
@@ -274,7 +263,7 @@ function Audience() {
 
 function Certificates() {
   return (
-    <section id="certificates" className="px-5 pb-24 md:px-8 md:pb-36">
+    <section id="certificates" className="scroll-mt-24 px-5 pb-24 md:px-8 md:pb-36">
       <div className="mx-auto max-w-[1500px]">
         <H2>Сертификаты</H2>
         <div className="mt-12 grid items-center gap-8 border border-ink/20 p-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-12 md:p-8">
@@ -308,7 +297,7 @@ function Certificates() {
 
 function Services() {
   return (
-    <section id="services" className="px-5 pb-24 md:px-8 md:pb-36">
+    <section id="services" className="scroll-mt-24 px-5 pb-24 md:px-8 md:pb-36">
       <div className="mx-auto max-w-[1500px]">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
@@ -454,10 +443,10 @@ export default function HomeView({ navigate }) {
       {menu && <MobileMenu close={() => setMenu(false)} />}
       <main id="main">
         <Hero />
-        <ChaWoFrame navigate={navigate} />
-        <Intro />
-        <Ticker />
         <Projects navigate={navigate} />
+        <ChaWoFrame navigate={navigate} />
+        <Intro navigate={navigate} />
+        <Ticker />
         <Audience />
         <Certificates />
         <Services />
